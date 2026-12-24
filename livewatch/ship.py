@@ -8,6 +8,8 @@ import urllib.request
 
 from .sign import signature
 
+CHUNK, MAX_LINE, MAX_LINES = 400_000, 1_000_000, 2000     # the server takes MAX_LINE bytes and MAX_LINES lines
+
 
 def send(server, agent, secret, body):
     when, nonce = str(time.time()), secrets.token_hex(12)
@@ -29,13 +31,24 @@ def once(server, agent, secret, files, offsets):
             at = 0
         with open(path, "rb") as fh:
             fh.seek(at)
-            chunk = fh.read(400_000)
-        end = chunk.rfind(b"\n") + 1   # only whole lines
+            chunk = fh.read(CHUNK)
+            if len(chunk) == CHUNK and b"\n" not in chunk:       # one line longer than a chunk
+                chunk += fh.readline(MAX_LINE + 1 - CHUNK)
+                if len(chunk) > MAX_LINE:                        # too long to ever be accepted: step over it
+                    part = chunk
+                    while part and not part.endswith(b"\n"):
+                        part = fh.readline(CHUNK)
+                    if part:
+                        print(f"skipped a line over {MAX_LINE:,} bytes in {path}")
+                        offsets[path] = fh.tell()
+                    continue
+        lines = chunk.split(b"\n")[:-1][:MAX_LINES]             # only whole lines, and only what one request may hold
+        end = sum(len(x) + 1 for x in lines)
         if not end:
             continue
         send(server, agent, secret, chunk[:end])
         offsets[path] = at + end
-        sent += chunk[:end].count(b"\n")
+        sent += len(lines)
     return sent
 
 

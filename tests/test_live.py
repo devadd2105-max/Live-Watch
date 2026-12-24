@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import os
 import secrets
@@ -76,6 +78,33 @@ class Live(unittest.TestCase):
         self.assertEqual(ship.once(self.url, "a1", "k" * 64, [fh.name], offsets), 1)
         self.assertEqual(ship.once(self.url, "a1", "k" * 64, [fh.name], offsets), 0)
         os.unlink(fh.name)
+
+    def test_more_than_one_request_of_lines_all_arrive(self):
+        with tempfile.NamedTemporaryFile(delete=False) as fh:
+            fh.write(b"".join(b'{"schema": "defence-alert/1", "title": "a%d"}\n' % i for i in range(2100)))
+        offsets = {}
+        first = ship.once(self.url, "a1", "k" * 64, [fh.name], offsets)
+        second = ship.once(self.url, "a1", "k" * 64, [fh.name], offsets)
+        self.assertEqual((first, second), (2000, 100))
+        self.assertEqual(len(self.app.store.recent(10_000)), 2100)
+        os.unlink(fh.name)
+
+    def test_long_line_does_not_stall_the_file(self):
+        with tempfile.NamedTemporaryFile(delete=False) as fh:
+            fh.write(alert(title="long", evidence="x" * 500_000) + alert(title="huge", evidence="x" * 1_200_000) + alert(title="after"))
+        offsets = {}
+        with contextlib.redirect_stdout(io.StringIO()):
+            for _ in range(5):
+                ship.once(self.url, "a1", "k" * 64, [fh.name], offsets)
+        self.assertEqual(sorted(a["title"] for a in self.app.store.recent()), ["after", "long"])
+        self.assertEqual(offsets[fh.name], os.path.getsize(fh.name))
+        os.unlink(fh.name)
+
+    def test_server_counts_lines_it_drops_and_splits_only_on_newlines(self):
+        a = alert(title="one\u2028line")
+        a = (json.dumps(json.loads(a), ensure_ascii=False) + "\n").encode()
+        self.assertEqual(self.post(a)[1], {"accepted": 1, "duplicates": 0, "rejected": 0, "dropped": 0})
+        self.assertEqual(self.post(b"{}\n" * 2005)[1]["dropped"], 5)
 
     def test_network_listen_needs_tls(self):
         with self.assertRaises(SystemExit):

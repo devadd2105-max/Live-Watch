@@ -25,5 +25,6 @@ To join alerts into incidents it needs [Defence-Hub](https://github.com/devadd21
 ## Limits
 - One process and one SQLite file. It is for a lab or a few machines, not a company.
 - It re-joins the latest 5,000 alerts each time something new arrives.
+- The agent sends at most 2,000 lines per file every two seconds. A single line over 1,000,000 bytes is skipped, and the agent prints that it did.
 - A stolen agent key lets an attacker send false alerts until you replace the key.
 - Shipping is over plain HTTP on the same machine. Across a network, use `--cert` and `--key`.

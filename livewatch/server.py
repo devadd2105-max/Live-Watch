@@ -53,7 +53,10 @@ class App:
 
     def ingest(self, agent, body):
         alerts, bad = [], 0
-        for line in body.decode("utf-8", "replace").splitlines()[:MAX_LINES]:
+        lines = body.decode("utf-8", "replace").split("\n")       # not splitlines(): an alert may hold U+2028
+        if lines[-1] == "":
+            lines.pop()
+        for line in lines[:MAX_LINES]:
             if not line.strip():
                 continue
             try:
@@ -69,7 +72,8 @@ class App:
         if self.out and new:                                   # a response tool such as Reflex can tail this
             with self.lock, open(self.out, "a", encoding="utf-8") as fh:
                 fh.write("".join(json.dumps(a) + "\n" for a in new))
-        return {"accepted": len(new), "duplicates": len(alerts) - len(new), "rejected": bad}
+        return {"accepted": len(new), "duplicates": len(alerts) - len(new), "rejected": bad,
+                "dropped": max(0, len(lines) - MAX_LINES)}
 
     def incidents(self):
         with self.lock:
