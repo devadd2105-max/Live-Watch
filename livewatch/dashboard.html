@@ -12,6 +12,6 @@ function show(){const i=data.incidents.find(x=>x.id===pick)||data.incidents[0];$
  i.alerts.forEach((a,k)=>{const [x,y]=pos[a._ids[0]];$('g').append(el('circle',{cx:x,cy:y,r:16,fill:{high:'#ff6b6b',medium:'#ffc24b',low:'#6ab7ff'}[a.severity]||'#999'},undefined,1),el('text',{x,y:y+5,'text-anchor':'middle',fill:'#000'},String(k+1),1),el('text',{x,y:y+36,'text-anchor':'middle',fill:'#e6f0ee','font-size':12},a.tool,1));
   const tr=el('tr',{});[k+1,(a.time||'').replace('T',' ').slice(0,16),a.tool,a.title,a.host||a.user||a.ip].forEach(v=>tr.append(el('td',{},String(v))));$('rows').append(tr)})}
 async function poll(){const t=$('t').value;if(t)try{const r=await fetch('/api/incidents',{headers:{Authorization:'Bearer '+t}});if(!r.ok){$('s').textContent='Token refused.'}else{data=await r.json();$('s').textContent=data.alerts+' alerts, '+data.incidents.length+' incidents';
- if(data.version!==seen){seen=data.version;$('list').replaceChildren(...data.incidents.map(i=>{const b=el('button',{class:i.severity},i.id+': '+i.label+' ('+i.alerts.length+')');b.onclick=()=>{pick=i.id;show()};return b}));show()}}}catch(e){$('s').textContent='Server not reachable.'}setTimeout(poll,2000)}
+ if(data.version!==seen){seen=data.version;$('list').replaceChildren(...data.incidents.map(i=>{const b=el('button',{class:i.severity},i.id+': '+i.label+' ('+i.alerts.length+') · '+i.case.status+' · case '+i.case_id);b.onclick=()=>{pick=i.id;show()};return b}));show()}}}catch(e){$('s').textContent='Server not reachable.'}setTimeout(poll,2000)}
 poll();
 </script></html>

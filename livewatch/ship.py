@@ -2,6 +2,7 @@
 import json
 import os
 import secrets
+import ssl
 import time
 import urllib.error
 import urllib.request
@@ -11,15 +12,15 @@ from .sign import signature
 CHUNK, MAX_LINE, MAX_LINES = 400_000, 1_000_000, 2000     # the server takes MAX_LINE bytes and MAX_LINES lines
 
 
-def send(server, agent, secret, body):
+def send(server, agent, secret, body, context=None):
     when, nonce = str(time.time()), secrets.token_hex(12)
     req = urllib.request.Request(server.rstrip("/") + "/ingest", data=body, method="POST", headers={
         "X-Agent": agent, "X-Time": when, "X-Nonce": nonce, "X-Signature": signature(secret, when, nonce, body)})
-    with urllib.request.urlopen(req, timeout=10) as res:
+    with urllib.request.urlopen(req, timeout=10, context=context) as res:
         return json.load(res)
 
 
-def once(server, agent, secret, files, offsets):
+def once(server, agent, secret, files, offsets, context=None):
     sent = 0
     for path in files:
         try:
@@ -46,20 +47,26 @@ def once(server, agent, secret, files, offsets):
         end = sum(len(x) + 1 for x in lines)
         if not end:
             continue
-        send(server, agent, secret, chunk[:end])
+        send(server, agent, secret, chunk[:end], context)
         offsets[path] = at + end
         sent += len(lines)
     return sent
 
 
-def follow(server, agent, secret, files, state, every=2.0, forever=True):
-    offsets = {}
+def follow(server, agent, secret, files, state, every=2.0, forever=True, cafile=None):
+    """cafile: trust this certificate for the server, for a self-signed one. Certificates are always checked."""
+    context = ssl.create_default_context(cafile=cafile) if cafile else None
+    offsets, beat = {}, 0.0
     if state and os.path.exists(state):
         with open(state) as fh:
             offsets = json.load(fh)
     while True:
         try:
-            once(server, agent, secret, files, offsets)
+            if once(server, agent, secret, files, offsets, context):
+                beat = time.time()
+            elif time.time() - beat >= 60:                 # nothing to say: still report in, so silence means something
+                send(server, agent, secret, b"", context)
+                beat = time.time()
             if state:
                 with open(state, "w") as fh:
                     json.dump(offsets, fh)
