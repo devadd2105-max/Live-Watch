@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live-Watch: alerts as they happen, joined into incidents</title>
+<meta name="description" content="Collects alerts as they happen, joins them into incidents and shows them in a browser. Python 3.10+, no other packages.">
+<meta name="author" content="Balamurugan Devadarshan">
+<meta name="theme-color" content="#060b1f">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/terminal.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><div class="wrap">
+  <a class="who" href="https://devadd2105-max.github.io/"><span class="logo">BD</span><span><b>devadarshan</b>@sec:~/live-watch</span></a>
+  <nav class="nav" aria-label="On this page"><a href="#run-it">run it</a><a href="#how-it-protects-itself">how it protects itself</a><a href="#limits">limits</a></nav>
+</div></header>
+<main id="main" class="wrap">
+  <div class="term">
+    <div class="tb" aria-hidden="true"><i></i><i></i><i></i><span>~/live-watch — bash</span></div>
+    <div class="body">
+      <p class="prompt" aria-hidden="true"><b>$</b> ./live-watch --about<span class="cursor"></span></p>
+      <h1>Live-Watch</h1>
+      <p class="tagline">alerts as they happen, joined into incidents</p>
+      <p class="summary">Collects alerts as they happen, joins them into incidents and shows them in a browser. Python 3.10+, no other packages.</p>
+      <ul class="chips" aria-label="Topics"><li>Live detection</li><li>Signed intake</li><li>Python stdlib only</li></ul>
+      <div class="actions"><a class="btn pri" href="https://github.com/devadd2105-max/Live-Watch">View the code</a><a class="btn sec" href="#run-it">Read on</a></div>
+    </div>
+  </div>
+  <ul class="stats" aria-label="Key facts"><li class="stat"><div class="v">HMAC-SHA256</div><div class="l">on every agent request</div><div class="n">replays refused</div></li><li class="stat"><div class="v">6</div><div class="l">tests</div><div class="n">run before publishing</div></li><li class="stat"><div class="v">127.0.0.1</div><div class="l">only, by default</div><div class="n">TLS needed to listen wider</div></li></ul>
+  <section id="run-it" aria-labelledby="h-run-it"><h2 id="h-run-it">run it</h2><pre><code>python3 -m livewatch keygen --agent laptop
+python3 -m livewatch serve --out all-alerts.jsonl       # prints a viewer token; open http://127.0.0.1:8787
+python3 -m livewatch ship --agent laptop ../../some-alerts.jsonl
+python3 -m unittest discover -s tests</code></pre><p>To join alerts into incidents it needs <a href="https://github.com/devadd2105-max/Defence-Hub">Defence-Hub</a>: run it from inside that repo, or clone Defence-Hub into the same folder as this one. On its own it still collects and lists them.</p></section><section id="how-it-protects-itself" aria-labelledby="h-how-it-protects-itself"><h2 id="h-how-it-protects-itself">how it protects itself</h2><ul class="log"><li><span>Each agent signs every request with its own key (HMAC-SHA256). Old, repeated and unsigned requests are refused.</span></li><li><span>Reading needs a separate viewer token.</span></li><li><span>It listens on your own machine only, unless you give it a TLS certificate.</span></li></ul></section><section id="limits" aria-labelledby="h-limits"><h2 id="h-limits">limits</h2><ul class="log"><li><span>One process and one SQLite file. It is for a lab or a few machines, not a company.</span></li><li><span>It re-joins the latest 5,000 alerts each time something new arrives.</span></li><li><span>A stolen agent key lets an attacker send false alerts until you replace the key.</span></li><li><span>Shipping is over plain HTTP on the same machine. Across a network, use <code>--cert</code> and <code>--key</code>.</span></li></ul></section>
+</main>
+<footer><div class="wrap">
+  <span>Built by Balamurugan <b>Devadarshan</b></span>
+  <span><a href="https://devadd2105-max.github.io/">Portfolio</a> · <a href="https://github.com/devadd2105-max/Live-Watch">Source on GitHub</a></span>
+</div></footer>
+</body>
+</html>
